@@ -495,6 +495,11 @@ body {
   padding-right: 2.8rem;
 }
 
+.password-input::-ms-reveal,
+.password-input::-ms-clear {
+  display: none;
+}
+
 .password-toggle-btn {
   position: absolute;
   right: 0.55rem;
