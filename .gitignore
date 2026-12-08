@@ -1,0 +1,16 @@
+# Environment & dependencies
+node_modules/
+.env
+backend/.env
+frontend/.env
+
+# Build outputs & logs
+frontend/dist/
+dist/
+*.log
+npm-debug.log*
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
