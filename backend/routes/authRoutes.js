@@ -48,12 +48,19 @@ router.post('/register', async (req, res, next) => {
 // POST /api/v1/auth/login
 router.post('/login', async (req, res, next) => {
   try {
-    const { email, password } = req.body || {};
+    const { email, password, role } = req.body || {};
 
     if (!email || !password) {
       return res.status(400).json({
         success: false,
         message: 'Email and password are required',
+      });
+    }
+
+    if (role !== undefined && String(role).trim() === '') {
+      return res.status(400).json({
+        success: false,
+        message: 'Please select your role before logging in.',
       });
     }
 
@@ -64,7 +71,7 @@ router.post('/login', async (req, res, next) => {
     if (!customer) {
       return res.status(401).json({
         success: false,
-        message: 'Invalid email or password',
+        message: 'Invalid email or password.',
       });
     }
 
@@ -72,7 +79,15 @@ router.post('/login', async (req, res, next) => {
     if (!isMatch) {
       return res.status(401).json({
         success: false,
-        message: 'Invalid email or password',
+        message: 'Invalid email or password.',
+      });
+    }
+
+    // Never trust frontend role alone: verify against MongoDB-stored role
+    if (role !== undefined && customer.role !== role) {
+      return res.status(403).json({
+        success: false,
+        message: 'Invalid role selected. Please select your correct role.',
       });
     }
 
