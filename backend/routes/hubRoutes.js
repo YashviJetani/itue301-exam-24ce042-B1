@@ -31,8 +31,31 @@ router.get('/', async (req, res, next) => {
   }
 });
 
-// PATCH /api/v1/hubs/:id (Agent only, invalidates hubs cache)
-router.patch('/:id', authGuard, authorize('agent'), async (req, res, next) => {
+// POST /api/v1/hubs (Admin only, invalidates hubs cache)
+router.post('/', authGuard, authorize('admin'), async (req, res, next) => {
+  try {
+    const { name, city, pincode, isOperational } = req.body || {};
+
+    const hub = await Hub.create({
+      name,
+      city,
+      pincode,
+      isOperational: isOperational !== undefined ? Boolean(isOperational) : true,
+    });
+
+    cache.del(HUBS_CACHE_KEY);
+
+    return res.status(201).json({
+      success: true,
+      hub,
+    });
+  } catch (err) {
+    return next(err);
+  }
+});
+
+// PATCH /api/v1/hubs/:id (Agent or Admin, invalidates hubs cache)
+router.patch('/:id', authGuard, authorize('agent', 'admin'), async (req, res, next) => {
   try {
     const hub = await Hub.findById(req.params.id);
     if (!hub) {

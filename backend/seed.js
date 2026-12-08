@@ -70,7 +70,22 @@ const seedData = async () => {
       { upsert: true, new: true, runValidators: true }
     );
 
-    console.log('Seed completed: 4 hubs (1 non-operational), 1 customer, and 1 agent account');
+    const adminPassword = await bcrypt.hash('yashvi@007', 10);
+    await Customer.findOneAndUpdate(
+      { email: 'yashvi@gmail.com' },
+      {
+        name: 'Yashvi (Admin)',
+        email: 'yashvi@gmail.com',
+        password: adminPassword,
+        phone: '9876540007',
+        role: 'admin',
+      },
+      { upsert: true, new: true, runValidators: true }
+    );
+
+    console.log(
+      'Seed completed: 4 hubs (1 non-operational), 1 customer, 1 agent, and 1 admin account'
+    );
     await mongoose.disconnect();
     process.exit(0);
   } catch (err) {
