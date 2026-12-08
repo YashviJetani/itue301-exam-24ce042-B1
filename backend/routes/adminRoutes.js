@@ -1,9 +1,12 @@
 const express = require('express');
+const bcrypt = require('bcrypt');
+const mongoose = require('mongoose');
 const Customer = require('../models/Customer');
 const Hub = require('../models/Hub');
 const Parcel = require('../models/Parcel');
 const authGuard = require('../middleware/authGuard');
 const authorize = require('../middleware/authorize');
+const { cache } = require('../utils/cache');
 
 const router = express.Router();
 
@@ -97,6 +100,74 @@ router.get('/stats', authGuard, authorize('admin'), async (req, res, next) => {
         totalParcels: parcels.length,
         totalRevenue,
         statusCounts,
+      },
+    });
+  } catch (err) {
+    return next(err);
+  }
+});
+
+// POST /api/v1/admin/agents (Admin only - create a Delivery Agent account)
+router.post('/agents', authGuard, authorize('admin'), async (req, res, next) => {
+  try {
+    const { name, email, password, phone } = req.body || {};
+    if (!password || typeof password !== 'string' || password.length < 6) {
+      return res.status(400).json({
+        success: false,
+        message: 'Password is required and must be at least 6 characters',
+      });
+    }
+
+    const hashedPassword = await bcrypt.hash(password, 10);
+    const agent = await Customer.create({
+      name,
+      email,
+      password: hashedPassword,
+      phone,
+      role: 'agent',
+    });
+
+    return res.status(201).json({
+      success: true,
+      agent: {
+        _id: agent._id,
+        name: agent.name,
+        email: agent.email,
+        phone: agent.phone,
+        role: agent.role,
+        createdAt: agent.createdAt,
+      },
+    });
+  } catch (err) {
+    return next(err);
+  }
+});
+
+// GET /api/v1/admin/monitoring (Admin only - system health, cache stats, recent activity)
+router.get('/monitoring', authGuard, authorize('admin'), async (req, res, next) => {
+  try {
+    const mem = process.memoryUsage();
+    const recentParcels = await Parcel.find()
+      .sort({ createdAt: -1 })
+      .limit(5)
+      .populate('originHubId', 'name city')
+      .populate('customerId', 'name email')
+      .lean();
+
+    return res.status(200).json({
+      success: true,
+      monitoring: {
+        uptimeSeconds: Math.round(process.uptime()),
+        nodeVersion: process.version,
+        memoryMB: {
+          rss: Number((mem.rss / (1024 * 1024)).toFixed(2)),
+          heapUsed: Number((mem.heapUsed / (1024 * 1024)).toFixed(2)),
+          heapTotal: Number((mem.heapTotal / (1024 * 1024)).toFixed(2)),
+        },
+        mongoState: mongoose.connection.readyState === 1 ? 'connected' : 'disconnected',
+        cacheKeys: cache.keys(),
+        cacheStats: cache.getStats(),
+        recentParcels,
       },
     });
   } catch (err) {

@@ -97,6 +97,41 @@ router.get('/my', authGuard, authorize('customer'), async (req, res, next) => {
   }
 });
 
+// GET /api/v1/parcels/track/:trackingId (Customer owns parcel, or Agent/Admin)
+router.get('/track/:trackingId', authGuard, async (req, res, next) => {
+  try {
+    const trackingId = String(req.params.trackingId || '').trim();
+    const parcel = await Parcel.findOne({ trackingId })
+      .populate('originHubId', 'name city pincode')
+      .populate('customerId', 'name email phone')
+      .lean();
+
+    if (!parcel) {
+      return res.status(404).json({
+        success: false,
+        message: `No parcel found with tracking ID "${trackingId}"`,
+      });
+    }
+
+    if (
+      req.user.role === 'customer' &&
+      parcel.customerId?._id?.toString() !== req.user.id
+    ) {
+      return res.status(403).json({
+        success: false,
+        message: 'Forbidden: you can only track your own parcels',
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      parcel,
+    });
+  } catch (err) {
+    return next(err);
+  }
+});
+
 // PATCH /api/v1/parcels/:id/cancel (Owner only)
 router.patch('/:id/cancel', authGuard, async (req, res, next) => {
   try {

@@ -2,6 +2,7 @@ const express = require('express');
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
 const Customer = require('../models/Customer');
+const authGuard = require('../middleware/authGuard');
 
 const router = express.Router();
 
@@ -90,6 +91,72 @@ router.post('/login', async (req, res, next) => {
         email: customer.email,
         phone: customer.phone,
         role: customer.role,
+      },
+    });
+  } catch (err) {
+    return next(err);
+  }
+});
+
+// GET /api/v1/auth/me (Authenticated profile)
+router.get('/me', authGuard, async (req, res, next) => {
+  try {
+    const customer = await Customer.findById(req.user.id).lean();
+    if (!customer) {
+      return res.status(404).json({
+        success: false,
+        message: 'User account not found',
+      });
+    }
+    return res.status(200).json({
+      success: true,
+      customer: {
+        id: customer._id,
+        name: customer.name,
+        email: customer.email,
+        phone: customer.phone,
+        role: customer.role,
+        createdAt: customer.createdAt,
+      },
+    });
+  } catch (err) {
+    return next(err);
+  }
+});
+
+// PATCH /api/v1/auth/profile (Update own name / phone)
+router.patch('/profile', authGuard, async (req, res, next) => {
+  try {
+    const { name, phone } = req.body || {};
+    const updates = {};
+    if (typeof name === 'string' && name.trim().length > 0) {
+      updates.name = name.trim();
+    }
+    if (typeof phone === 'string') {
+      updates.phone = phone.trim();
+    }
+
+    const customer = await Customer.findByIdAndUpdate(req.user.id, updates, {
+      new: true,
+      runValidators: true,
+    }).lean();
+
+    if (!customer) {
+      return res.status(404).json({
+        success: false,
+        message: 'User account not found',
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      customer: {
+        id: customer._id,
+        name: customer.name,
+        email: customer.email,
+        phone: customer.phone,
+        role: customer.role,
+        createdAt: customer.createdAt,
       },
     });
   } catch (err) {
