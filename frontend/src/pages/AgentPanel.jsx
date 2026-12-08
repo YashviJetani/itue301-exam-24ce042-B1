@@ -1,28 +1,27 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import ProfileSection from '../components/ProfileSection';
 import { useAuth } from '../context/AuthContext';
+import {
+  STATUS_COLOR_MAP,
+  STATUS_FLOW,
+  formatDateTime,
+} from '../utils/parcelHelpers';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
-const FLOW = ['booked', 'in-transit', 'out-for-delivery', 'delivered'];
-
-const STATUS_COLOR_MAP = {
-  booked: { backgroundColor: '#dbeafe', color: '#1d4ed8', borderColor: '#93c5fd' },
-  'in-transit': { backgroundColor: '#ffedd5', color: '#c2410c', borderColor: '#fdba74' },
-  'out-for-delivery': { backgroundColor: '#f3e8ff', color: '#7e22ce', borderColor: '#d8b4fe' },
-  delivered: { backgroundColor: '#dcfce7', color: '#15803d', borderColor: '#86efac' },
-  cancelled: { backgroundColor: '#f3f4f6', color: '#4b5563', borderColor: '#d1d5db' },
-};
-
 export default function AgentPanel() {
+  const [activeTab, setActiveTab] = useState('dashboard');
   const [parcels, setParcels] = useState([]);
   const [hubs, setHubs] = useState([]);
+  const [selectedParcel, setSelectedParcel] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [statusFilter, setStatusFilter] = useState('All');
+  const [searchTerm, setSearchTerm] = useState('');
   const [busyId, setBusyId] = useState(null);
 
-  const { token, logout } = useAuth();
+  const { customer, token, logout } = useAuth();
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -74,9 +73,9 @@ export default function AgentPanel() {
   }, [token, logout, navigate]);
 
   const getNextStatus = (currentStatus) => {
-    const idx = FLOW.indexOf(currentStatus);
-    if (idx === -1 || idx >= FLOW.length - 1) return null;
-    return FLOW[idx + 1];
+    const idx = STATUS_FLOW.indexOf(currentStatus);
+    if (idx === -1 || idx >= STATUS_FLOW.length - 1) return null;
+    return STATUS_FLOW[idx + 1];
   };
 
   const handleAdvanceStatus = async (parcel) => {
@@ -107,13 +106,13 @@ export default function AgentPanel() {
         return;
       }
 
+      const updated = { ...data.parcel, customerId: parcel.customerId };
       setParcels((prev) =>
-        prev.map((item) =>
-          item._id === data.parcel._id
-            ? { ...data.parcel, customerId: item.customerId }
-            : item
-        )
+        prev.map((item) => (item._id === updated._id ? updated : item))
       );
+      if (selectedParcel && selectedParcel._id === updated._id) {
+        setSelectedParcel(updated);
+      }
     } catch {
       setError('Network error while updating parcel status.');
     } finally {
@@ -127,9 +126,7 @@ export default function AgentPanel() {
     try {
       const res = await fetch(`${API_URL}/api/v1/hubs/${hubId}`, {
         method: 'PATCH',
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
+        headers: { Authorization: `Bearer ${token}` },
       });
 
       if (res.status === 401) {
@@ -154,39 +151,102 @@ export default function AgentPanel() {
     }
   };
 
-  const filteredParcels =
-    statusFilter === 'All'
-      ? parcels
-      : parcels.filter((p) => p.status === statusFilter);
+  const filteredParcels = parcels.filter((p) => {
+    const matchesStatus = statusFilter === 'All' || p.status === statusFilter;
+    const q = searchTerm.trim().toLowerCase();
+    const matchesSearch =
+      !q ||
+      p.trackingId?.toLowerCase().includes(q) ||
+      p.destinationCity?.toLowerCase().includes(q) ||
+      p.customerId?.name?.toLowerCase().includes(q);
+    return matchesStatus && matchesSearch;
+  });
+
+  const bookedCount = parcels.filter((p) => p.status === 'booked').length;
+  const inTransitCount = parcels.filter((p) => p.status === 'in-transit').length;
+  const outForDeliveryCount = parcels.filter((p) => p.status === 'out-for-delivery').length;
+  const deliveredCount = parcels.filter((p) => p.status === 'delivered').length;
+  const operationalHubsCount = hubs.filter((h) => h.isOperational).length;
 
   return (
     <div className="container">
       <div className="page-header">
         <div>
-          <h1 style={{ margin: 0 }}>Agent Operations Panel</h1>
+          <h1 style={{ margin: 0 }}>Agent Operations Dashboard</h1>
           <p style={{ margin: '0.25rem 0 0', color: '#64748b', fontSize: '0.92rem' }}>
-            Advance parcel delivery stages (booked &rarr; in-transit &rarr; out-for-delivery &rarr;
-            delivered) and manage hub operational status.
+            Signed in as <strong>{customer?.name}</strong> — manage parcel status progression and
+            hub availability.
           </p>
         </div>
+      </div>
+
+      <div className="subnav-tabs">
+        {[
+          { id: 'dashboard', label: 'Agent Dashboard & Parcels' },
+          { id: 'hubs', label: 'Hub Management' },
+          { id: 'profile', label: 'Agent Profile' },
+        ].map((tab) => (
+          <button
+            key={tab.id}
+            type="button"
+            className={`tab-btn ${activeTab === tab.id ? 'active' : ''}`}
+            onClick={() => setActiveTab(tab.id)}
+          >
+            {tab.label}
+          </button>
+        ))}
       </div>
 
       {error && <div className="alert alert-error">{error}</div>}
       {loading && <div className="card">Loading agent operations...</div>}
 
-      {!loading && (
+      {!loading && activeTab === 'dashboard' && (
         <>
+          <div className="stats-grid" style={{ marginBottom: '1.5rem' }}>
+            <div className="stat-card">
+              <div className="stat-label">Total Parcels</div>
+              <div className="stat-value">{parcels.length}</div>
+            </div>
+            <div className="stat-card">
+              <div className="stat-label">Booked</div>
+              <div className="stat-value">{bookedCount}</div>
+            </div>
+            <div className="stat-card">
+              <div className="stat-label">In-Transit</div>
+              <div className="stat-value">{inTransitCount}</div>
+            </div>
+            <div className="stat-card">
+              <div className="stat-label">Out for Delivery</div>
+              <div className="stat-value">{outForDeliveryCount}</div>
+            </div>
+            <div className="stat-card">
+              <div className="stat-label">Delivered</div>
+              <div className="stat-value">{deliveredCount}</div>
+            </div>
+            <div className="stat-card">
+              <div className="stat-label">Operational Hubs</div>
+              <div className="stat-value">
+                {operationalHubsCount} / {hubs.length}
+              </div>
+            </div>
+          </div>
+
           <section className="card" style={{ marginBottom: '1.5rem' }}>
-            <div className="page-header" style={{ marginBottom: '0.75rem' }}>
+            <div className="page-header" style={{ marginBottom: '0.85rem' }}>
               <h2 style={{ margin: 0, fontSize: '1.15rem' }}>
-                Parcel Status Updates ({filteredParcels.length})
+                View All Parcels &amp; Update Status ({filteredParcels.length})
               </h2>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                <label htmlFor="agentStatusFilter" className="form-label" style={{ margin: 0 }}>
-                  Filter:
-                </label>
+              <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
+                <input
+                  type="text"
+                  className="form-control"
+                  style={{ width: '210px' }}
+                  placeholder="Search tracking ID / city..."
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                />
                 <select
-                  id="agentStatusFilter"
+                  aria-label="Filter parcels by status"
                   className="form-control"
                   style={{ width: 'auto' }}
                   value={statusFilter}
@@ -204,7 +264,7 @@ export default function AgentPanel() {
             </div>
 
             {filteredParcels.length === 0 ? (
-              <p style={{ color: '#64748b', margin: 0 }}>No parcels matching this filter.</p>
+              <p style={{ color: '#64748b', margin: 0 }}>No parcels matching your criteria.</p>
             ) : (
               <div className="parcel-grid">
                 {filteredParcels.map((parcel) => {
@@ -241,7 +301,10 @@ export default function AgentPanel() {
                             Weight: <strong>{parcel.weightKg} kg</strong>
                           </div>
                           <div>
-                            Service: <strong style={{ textTransform: 'capitalize' }}>{parcel.serviceType}</strong>
+                            Service:{' '}
+                            <strong style={{ textTransform: 'capitalize' }}>
+                              {parcel.serviceType}
+                            </strong>
                           </div>
                           <div>
                             Charge: <strong>₹{parcel.charge}</strong>
@@ -249,22 +312,38 @@ export default function AgentPanel() {
                         </div>
                       </div>
 
-                      {nextStatus ? (
+                      <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
                         <button
                           type="button"
-                          className="btn btn-primary"
-                          disabled={busyId === parcel._id}
-                          onClick={() => handleAdvanceStatus(parcel)}
+                          className="btn btn-outline-dark"
+                          style={{ padding: '0.45rem 0.75rem', fontSize: '0.84rem' }}
+                          onClick={() => setSelectedParcel(parcel)}
                         >
-                          {busyId === parcel._id ? 'Updating...' : `Advance to ${nextStatus}`}
+                          Details
                         </button>
-                      ) : (
-                        <span style={{ fontSize: '0.82rem', color: '#64748b', fontWeight: 600 }}>
-                          {parcel.status === 'delivered'
-                            ? 'Delivery completed'
-                            : 'Cancelled — no further updates'}
-                        </span>
-                      )}
+                        {nextStatus ? (
+                          <button
+                            type="button"
+                            className="btn btn-primary"
+                            style={{ flex: 1, padding: '0.45rem 0.75rem', fontSize: '0.84rem' }}
+                            disabled={busyId === parcel._id}
+                            onClick={() => handleAdvanceStatus(parcel)}
+                          >
+                            {busyId === parcel._id ? 'Updating...' : `Advance to ${nextStatus}`}
+                          </button>
+                        ) : (
+                          <span
+                            style={{
+                              alignSelf: 'center',
+                              fontSize: '0.8rem',
+                              color: '#64748b',
+                              fontWeight: 600,
+                            }}
+                          >
+                            {parcel.status === 'delivered' ? 'Delivered' : 'Cancelled'}
+                          </span>
+                        )}
+                      </div>
                     </article>
                   );
                 })}
@@ -272,60 +351,122 @@ export default function AgentPanel() {
             )}
           </section>
 
-          <section className="card">
-            <h2 style={{ marginTop: 0, fontSize: '1.15rem' }}>Hub Availability Controls</h2>
-            <div className="table-wrap">
-              <table className="data-table">
-                <thead>
-                  <tr>
-                    <th>Hub Name</th>
-                    <th>City</th>
-                    <th>Pincode</th>
-                    <th>Status</th>
-                    <th>Action</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {hubs.map((hub) => (
-                    <tr key={hub._id}>
-                      <td>{hub.name}</td>
-                      <td>{hub.city}</td>
-                      <td>{hub.pincode}</td>
-                      <td>
-                        <span
-                          className="status-pill"
-                          style={
-                            hub.isOperational
-                              ? STATUS_COLOR_MAP.delivered
-                              : STATUS_COLOR_MAP.cancelled
-                          }
-                        >
-                          {hub.isOperational ? 'Operational' : 'Offline'}
-                        </span>
-                      </td>
-                      <td>
-                        <button
-                          type="button"
-                          className="btn btn-primary"
-                          style={{ padding: '0.35rem 0.75rem', fontSize: '0.82rem' }}
-                          disabled={busyId === hub._id}
-                          onClick={() => handleToggleHub(hub._id)}
-                        >
-                          {busyId === hub._id
-                            ? 'Updating...'
-                            : hub.isOperational
-                            ? 'Set Offline'
-                            : 'Set Operational'}
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </section>
+          {selectedParcel && (
+            <section className="card" style={{ borderColor: '#0284c7' }}>
+              <div className="page-header" style={{ marginBottom: '0.75rem' }}>
+                <h2 style={{ margin: 0, fontSize: '1.15rem' }}>
+                  Parcel Details — <span className="tracking-id">{selectedParcel.trackingId}</span>
+                </h2>
+                <button
+                  type="button"
+                  className="btn btn-outline-dark"
+                  style={{ padding: '0.3rem 0.7rem', fontSize: '0.82rem' }}
+                  onClick={() => setSelectedParcel(null)}
+                >
+                  Close
+                </button>
+              </div>
+              <div className="parcel-meta" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))' }}>
+                <div>
+                  Customer Name: <strong>{selectedParcel.customerId?.name || '—'}</strong>
+                </div>
+                <div>
+                  Customer Email: <strong>{selectedParcel.customerId?.email || '—'}</strong>
+                </div>
+                <div>
+                  Customer Phone: <strong>{selectedParcel.customerId?.phone || '—'}</strong>
+                </div>
+                <div>
+                  Origin Hub:{' '}
+                  <strong>
+                    {selectedParcel.originHubId?.name} ({selectedParcel.originHubId?.city})
+                  </strong>
+                </div>
+                <div>
+                  Destination City: <strong>{selectedParcel.destinationCity}</strong>
+                </div>
+                <div>
+                  Weight / Service:{' '}
+                  <strong>
+                    {selectedParcel.weightKg} kg ({selectedParcel.serviceType})
+                  </strong>
+                </div>
+                <div>
+                  Charge: <strong>₹{selectedParcel.charge}</strong>
+                </div>
+                <div>
+                  Booked At: <strong>{formatDateTime(selectedParcel.createdAt)}</strong>
+                </div>
+                <div>
+                  Last Updated: <strong>{formatDateTime(selectedParcel.updatedAt)}</strong>
+                </div>
+              </div>
+            </section>
+          )}
         </>
       )}
+
+      {!loading && activeTab === 'hubs' && (
+        <section className="card">
+          <h2 style={{ marginTop: 0, fontSize: '1.15rem' }}>
+            Hub Management &amp; Operational Status
+          </h2>
+          <p style={{ color: '#64748b', marginTop: 0, fontSize: '0.9rem' }}>
+            Toggle hub operational status; updates automatically invalidate the backend hub cache.
+          </p>
+          <div className="table-wrap">
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th>Hub Name</th>
+                  <th>City</th>
+                  <th>Pincode</th>
+                  <th>Status</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                {hubs.map((hub) => (
+                  <tr key={hub._id}>
+                    <td>{hub.name}</td>
+                    <td>{hub.city}</td>
+                    <td>{hub.pincode}</td>
+                    <td>
+                      <span
+                        className="status-pill"
+                        style={
+                          hub.isOperational
+                            ? STATUS_COLOR_MAP.delivered
+                            : STATUS_COLOR_MAP.cancelled
+                        }
+                      >
+                        {hub.isOperational ? 'Operational' : 'Offline'}
+                      </span>
+                    </td>
+                    <td>
+                      <button
+                        type="button"
+                        className="btn btn-primary"
+                        style={{ padding: '0.35rem 0.75rem', fontSize: '0.82rem' }}
+                        disabled={busyId === hub._id}
+                        onClick={() => handleToggleHub(hub._id)}
+                      >
+                        {busyId === hub._id
+                          ? 'Updating...'
+                          : hub.isOperational
+                          ? 'Set Offline'
+                          : 'Set Operational'}
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
+
+      {!loading && activeTab === 'profile' && <ProfileSection title="Agent Profile" />}
     </div>
   );
 }

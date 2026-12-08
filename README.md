@@ -39,14 +39,18 @@
 │   │   ├── components/
 │   │   │   ├── NavBar.jsx
 │   │   │   ├── ParcelCard.jsx
+│   │   │   ├── ProfileSection.jsx
 │   │   │   └── ProtectedRoute.jsx
 │   │   ├── context/AuthContext.jsx
 │   │   ├── pages/
 │   │   │   ├── AdminPanel.jsx
 │   │   │   ├── AgentPanel.jsx
 │   │   │   ├── BookParcelPage.jsx
+│   │   │   ├── CustomerDashboard.jsx
 │   │   │   ├── LoginPage.jsx
-│   │   │   └── MyParcelsPage.jsx
+│   │   │   ├── MyParcelsPage.jsx
+│   │   │   └── TrackParcelPage.jsx
+│   │   ├── utils/parcelHelpers.js
 │   │   ├── App.jsx
 │   │   ├── index.css
 │   │   └── main.jsx
@@ -127,7 +131,7 @@ Measured from `npm run build` inside `/frontend` before and after splitting `Age
 | Build Variant | Main JS Bundle File | Main JS Size | Gzip Size | Lazy Chunks |
 | :--- | :--- | :--- | :--- | :--- |
 | Before lazy loading (eager `AgentPanel`) | `dist/assets/index-B4QHFPox.js` | `178.08 kB` | `57.70 kB` | None |
-| After lazy loading (`React.lazy` + `Suspense`) | `dist/assets/index-DkOjuEWo.js` | `178.80 kB` | `58.11 kB` | `AgentPanel-BXKaQS86.js` (`6.19 kB` / `2.26 kB` gzip), `AdminPanel-uc9V43zb.js` (`9.22 kB` / `2.81 kB` gzip) |
+| After lazy loading (`React.lazy` + `Suspense`) | `dist/assets/index-BNl8rs1F.js` | `193.87 kB` | `61.02 kB` | `AgentPanel-C2n0dYTI.js` (`9.94 kB` / `3.00 kB` gzip), `AdminPanel-DxCeYKL_.js` (`17.98 kB` / `4.19 kB` gzip) |
 
 ---
 
