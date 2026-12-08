@@ -10,9 +10,17 @@ export default function NavBar() {
     navigate('/');
   };
 
+  const homePath = !token
+    ? '/'
+    : role === 'admin'
+    ? '/admin'
+    : role === 'agent'
+    ? '/agent'
+    : '/my-parcels';
+
   return (
     <nav className="navbar">
-      <Link to={token ? '/my-parcels' : '/'} className="navbar-brand">
+      <Link to={homePath} className="navbar-brand">
         SwiftParcel
       </Link>
 
@@ -23,15 +31,24 @@ export default function NavBar() {
           </Link>
         ) : (
           <>
-            <Link to="/book" className="navbar-link">
-              Book Parcel
-            </Link>
-            <Link to="/my-parcels" className="navbar-link">
-              My Parcels
-            </Link>
+            {role === 'customer' && (
+              <>
+                <Link to="/book" className="navbar-link">
+                  Book Parcel
+                </Link>
+                <Link to="/my-parcels" className="navbar-link">
+                  My Parcels
+                </Link>
+              </>
+            )}
             {role === 'agent' && (
               <Link to="/agent" className="navbar-link">
                 Agent Panel
+              </Link>
+            )}
+            {role === 'admin' && (
+              <Link to="/admin" className="navbar-link">
+                Admin Panel
               </Link>
             )}
             <span className="navbar-user">

@@ -8,6 +8,7 @@ import BookParcelPage from './pages/BookParcelPage';
 import MyParcelsPage from './pages/MyParcelsPage';
 
 const AgentPanel = lazy(() => import('./pages/AgentPanel'));
+const AdminPanel = lazy(() => import('./pages/AdminPanel'));
 
 export default function App() {
   return (
@@ -38,6 +39,14 @@ export default function App() {
               element={
                 <ProtectedRoute requiredRole="agent">
                   <AgentPanel />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/admin"
+              element={
+                <ProtectedRoute requiredRole="admin">
+                  <AdminPanel />
                 </ProtectedRoute>
               }
             />

@@ -25,6 +25,7 @@
 │   │   ├── Hub.js
 │   │   └── Parcel.js
 │   ├── routes/
+│   │   ├── adminRoutes.js
 │   │   ├── authRoutes.js
 │   │   ├── hubRoutes.js
 │   │   └── parcelRoutes.js
@@ -41,6 +42,7 @@
 │   │   │   └── ProtectedRoute.jsx
 │   │   ├── context/AuthContext.jsx
 │   │   ├── pages/
+│   │   │   ├── AdminPanel.jsx
 │   │   │   ├── AgentPanel.jsx
 │   │   │   ├── BookParcelPage.jsx
 │   │   │   ├── LoginPage.jsx
@@ -68,13 +70,14 @@
    JWT_SECRET=replace_with_a_strong_secret_key
    PORT=5000
    ```
-3. Run the seed script from `/backend` to create 4 hubs (including 1 non-operational hub) plus seeded customer and agent accounts:
+3. Run the seed script from `/backend` to create 4 hubs (including 1 non-operational hub) plus seeded customer, delivery agent, and admin accounts:
    ```bash
    cd backend
    node seed.js
    ```
    - **Seeded Customer:** `customer@swiftparcel.in` / `Customer@123` (`role: "customer"`)
-   - **Seeded Agent (set directly in MongoDB):** `agent@swiftparcel.in` / `Agent@123` (`role: "agent"`)
+   - **Seeded Delivery Agent (set directly in MongoDB):** `agent@swiftparcel.in` / `Agent@123` (`role: "agent"`)
+   - **Seeded Admin (set directly in MongoDB):** `yashvi@gmail.com` / `yashvi@007` (`role: "admin"`)
 
 ---
 
@@ -121,10 +124,10 @@ npm run build
 
 Measured from `npm run build` inside `/frontend` before and after splitting `AgentPanel` with `React.lazy` and `Suspense`:
 
-| Build Variant | Main JS Bundle File | Main JS Size | Gzip Size | Separate `AgentPanel` Chunk |
+| Build Variant | Main JS Bundle File | Main JS Size | Gzip Size | Lazy Chunks |
 | :--- | :--- | :--- | :--- | :--- |
-| Before lazy loading (eager import) | `dist/assets/index-B4QHFPox.js` | `178.08 kB` | `57.70 kB` | None |
-| After lazy loading (`React.lazy` + `Suspense`) | `dist/assets/index-CPHEWaMl.js` | `178.38 kB` | `58.00 kB` | `dist/assets/AgentPanel-BxLSE7Ho.js` (`1.08 kB` / `0.54 kB` gzip) |
+| Before lazy loading (eager `AgentPanel`) | `dist/assets/index-B4QHFPox.js` | `178.08 kB` | `57.70 kB` | None |
+| After lazy loading (`React.lazy` + `Suspense`) | `dist/assets/index-DkOjuEWo.js` | `178.80 kB` | `58.11 kB` | `AgentPanel-BXKaQS86.js` (`6.19 kB` / `2.26 kB` gzip), `AdminPanel-uc9V43zb.js` (`9.22 kB` / `2.81 kB` gzip) |
 
 ---
 

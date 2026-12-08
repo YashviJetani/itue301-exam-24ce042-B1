@@ -48,7 +48,9 @@ export default function LoginPage() {
       }
 
       login(data.customer, data.token);
-      if (data.customer?.role === 'agent') {
+      if (data.customer?.role === 'admin') {
+        navigate('/admin');
+      } else if (data.customer?.role === 'agent') {
         navigate('/agent');
       } else {
         navigate('/my-parcels');
