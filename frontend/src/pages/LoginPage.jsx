@@ -53,7 +53,7 @@ export default function LoginPage() {
       } else if (data.customer?.role === 'agent') {
         navigate('/agent');
       } else {
-        navigate('/my-parcels');
+        navigate('/customer');
       }
     } catch {
       setError('Network error. Unable to reach the SwiftParcel server.');

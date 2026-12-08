@@ -16,7 +16,7 @@ export default function NavBar() {
     ? '/admin'
     : role === 'agent'
     ? '/agent'
-    : '/my-parcels';
+    : '/customer';
 
   return (
     <nav className="navbar">
@@ -33,22 +33,28 @@ export default function NavBar() {
           <>
             {role === 'customer' && (
               <>
+                <Link to="/customer" className="navbar-link">
+                  Dashboard
+                </Link>
                 <Link to="/book" className="navbar-link">
                   Book Parcel
                 </Link>
                 <Link to="/my-parcels" className="navbar-link">
                   My Parcels
                 </Link>
+                <Link to="/track" className="navbar-link">
+                  Track Parcel
+                </Link>
               </>
             )}
             {role === 'agent' && (
               <Link to="/agent" className="navbar-link">
-                Agent Panel
+                Agent Dashboard
               </Link>
             )}
             {role === 'admin' && (
               <Link to="/admin" className="navbar-link">
-                Admin Panel
+                Admin Dashboard
               </Link>
             )}
             <span className="navbar-user">
