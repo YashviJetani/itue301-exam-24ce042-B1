@@ -131,7 +131,7 @@ Measured from `npm run build` inside `/frontend` before and after splitting `Age
 | Build Variant | Main JS Bundle File | Main JS Size | Gzip Size | Lazy Chunks |
 | :--- | :--- | :--- | :--- | :--- |
 | Before lazy loading (eager `AgentPanel`) | `dist/assets/index-B4QHFPox.js` | `178.08 kB` | `57.70 kB` | None |
-| After lazy loading (`React.lazy` + `Suspense`) | `dist/assets/index-BNl8rs1F.js` | `193.87 kB` | `61.02 kB` | `AgentPanel-C2n0dYTI.js` (`9.94 kB` / `3.00 kB` gzip), `AdminPanel-DxCeYKL_.js` (`17.98 kB` / `4.19 kB` gzip) |
+| After lazy loading (`React.lazy` + `Suspense`) | `dist/assets/index-BtdFghHt.js` | `199.35 kB` | `62.16 kB` | `AgentPanel-BqYgpbUF.js` (`9.94 kB` / `3.00 kB` gzip), `AdminPanel-DUo0--y3.js` (`17.98 kB` / `4.19 kB` gzip) |
 
 ---
 

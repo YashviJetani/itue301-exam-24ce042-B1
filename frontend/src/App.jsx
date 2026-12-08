@@ -21,6 +21,14 @@ export default function App() {
           <Routes>
             <Route path="/" element={<LoginPage />} />
             <Route
+              path="/customer/dashboard"
+              element={
+                <ProtectedRoute requiredRole="customer">
+                  <CustomerDashboard />
+                </ProtectedRoute>
+              }
+            />
+            <Route
               path="/customer"
               element={
                 <ProtectedRoute requiredRole="customer">
@@ -53,10 +61,26 @@ export default function App() {
               }
             />
             <Route
+              path="/agent/dashboard"
+              element={
+                <ProtectedRoute requiredRole="agent">
+                  <AgentPanel />
+                </ProtectedRoute>
+              }
+            />
+            <Route
               path="/agent"
               element={
                 <ProtectedRoute requiredRole="agent">
                   <AgentPanel />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/admin/dashboard"
+              element={
+                <ProtectedRoute requiredRole="admin">
+                  <AdminPanel />
                 </ProtectedRoute>
               }
             />

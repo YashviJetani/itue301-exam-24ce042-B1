@@ -13,10 +13,10 @@ export default function NavBar() {
   const homePath = !token
     ? '/'
     : role === 'admin'
-    ? '/admin'
+    ? '/admin/dashboard'
     : role === 'agent'
-    ? '/agent'
-    : '/customer';
+    ? '/agent/dashboard'
+    : '/customer/dashboard';
 
   return (
     <nav className="navbar">
@@ -33,7 +33,7 @@ export default function NavBar() {
           <>
             {role === 'customer' && (
               <>
-                <Link to="/customer" className="navbar-link">
+                <Link to="/customer/dashboard" className="navbar-link">
                   Dashboard
                 </Link>
                 <Link to="/book" className="navbar-link">
@@ -48,12 +48,12 @@ export default function NavBar() {
               </>
             )}
             {role === 'agent' && (
-              <Link to="/agent" className="navbar-link">
+              <Link to="/agent/dashboard" className="navbar-link">
                 Agent Dashboard
               </Link>
             )}
             {role === 'admin' && (
-              <Link to="/admin" className="navbar-link">
+              <Link to="/admin/dashboard" className="navbar-link">
                 Admin Dashboard
               </Link>
             )}
